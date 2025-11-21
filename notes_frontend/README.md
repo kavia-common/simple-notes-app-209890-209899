@@ -1,82 +1,86 @@
-# Lightweight React Template for KAVIA
+# Ocean Notes – React + Supabase
 
-This project provides a minimal React template with a clean, modern UI and minimal dependencies.
+A simple, modern notes app with CRUD and realtime sync using Supabase. Styled with the Ocean Professional theme.
 
 ## Features
 
-- **Lightweight**: No heavy UI frameworks - uses only vanilla CSS and React
-- **Modern UI**: Clean, responsive design with KAVIA brand styling
-- **Fast**: Minimal dependencies for quick loading times
-- **Simple**: Easy to understand and modify
+- Create, view, edit, and delete notes
+- Realtime updates via Supabase Postgres Changes
+- Debounced autosave with status feedback
+- Ocean Professional theme (blue + amber accents, subtle gradients, shadows)
+- Responsive two-column layout, stacked on mobile
+- Accessible controls with aria labels and keyboard navigation
+
+## Requirements
+
+Environment variables (set via your .env file):
+
+- REACT_APP_SUPABASE_URL
+- REACT_APP_SUPABASE_KEY
+
+These are included in the container's environment list.
+
+## Supabase Setup
+
+Create a table named `notes`:
+
+```sql
+create table if not exists public.notes (
+  id uuid primary key default gen_random_uuid(),
+  title text,
+  content text,
+  created_at timestamp with time zone default now(),
+  updated_at timestamp with time zone default now()
+);
+
+-- Optional trigger to auto-update updated_at
+create or replace function public.set_updated_at()
+returns trigger as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists trg_notes_updated_at on public.notes;
+create trigger trg_notes_updated_at
+before update on public.notes
+for each row execute function public.set_updated_at();
+```
+
+Enable Realtime for the `notes` table in Supabase.
 
 ## Getting Started
 
-In the project directory, you can run:
+Install dependencies and run:
 
-### `npm start`
-
-Runs the app in development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-### `npm test`
-
-Launches the test runner in interactive watch mode.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-## Customization
-
-### Colors
-
-The main brand colors are defined as CSS variables in `src/App.css`:
-
-```css
-:root {
-  --kavia-orange: #E87A41;
-  --kavia-dark: #1A1A1A;
-  --text-color: #ffffff;
-  --text-secondary: rgba(255, 255, 255, 0.7);
-  --border-color: rgba(255, 255, 255, 0.1);
-}
+```bash
+npm install
+npm start
 ```
 
-### Components
+Run tests:
 
-This template uses pure HTML/CSS components instead of a UI framework. You can find component styles in `src/App.css`. 
+```bash
+CI=true npm test
+```
 
-Common components include:
-- Buttons (`.btn`, `.btn-large`)
-- Container (`.container`)
-- Navigation (`.navbar`)
-- Typography (`.title`, `.subtitle`, `.description`)
+Build:
 
-## Learn More
+```bash
+npm run build
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Keyboard Tips
 
-### Code Splitting
+- Use Tab/Enter to navigate and select notes.
+- Autosave is enabled; saving status shows in the editor header.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## Project Structure
 
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- src/supabaseClient.js – Supabase client using env
+- src/services/notesApi.js – CRUD and realtime subscription
+- src/hooks/useNotes.js – State management and autosave
+- src/components/* – UI components
+- src/styles/theme.css – Theme variables
+- src/App.css – Layout and component styles
